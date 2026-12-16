@@ -20,6 +20,10 @@ on:
         required: false
         default: ''
 
+concurrency:
+  group: csqaq-user-collect-${{ github.repository }}
+  cancel-in-progress: false
+
 jobs:
   collect:
     runs-on: ubuntu-latest
