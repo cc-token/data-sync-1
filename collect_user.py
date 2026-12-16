@@ -1,85 +1,85 @@
-import requests
-import time
-import json
-import os
-import sys
-
-API = "https://api.csqaq.com"
-HDR = lambda token: {"ApiToken": token, "User-Agent": "Mozilla/5.0", "Content-Type": "application/json"}
-
-TOKENS = [t.strip() for t in os.environ.get("CSQAQ_TOKENS", "").split(",") if t.strip()]
-
-
-def bind_with_retry(token, max_retries=3):
-    """bind_local_ip，429频率限制时等待30s重试"""
-    for attempt in range(max_retries + 1):
-        try:
-            r = requests.post(f"{API}/api/v1/sys/bind_local_ip", headers=HDR(token), timeout=30).json()
-        except (requests.exceptions.ConnectionError, requests.exceptions.Timeout) as e:
-            if attempt < max_retries:
-                print(f"  bind 网络错误({type(e).__name__}), 10s后重试 ({attempt+1}/{max_retries})...")
-                time.sleep(10)
-                continue
-            print(f"  bind 网络错误({type(e).__name__}), 已达最大重试次数")
-            return {"code": -1, "msg": str(e)}
-        except Exception as e:
-            return {"code": -1, "msg": str(e)}
-        code = r.get("code")
-        if code == 200:
-            return r
-        if code == 429:
-            if attempt < max_retries:
-                print(f"  bind 429频率限制, 30s后重试 ({attempt+1}/{max_retries})...")
-                time.sleep(30)
-                continue
-            print(f"  bind 429频率限制, 已达最大重试次数")
-            return r
-        return r
-    return r
-
-
-def _safe_post_json(url, token, payload=None, max_retries=2):
-    """安全 POST JSON 并处理 429/网络异常退避重试，永远返回 dict。"""
-    delays = (10, 20)
-    last_err = "unknown"
-    for attempt in range(max_retries + 1):
-        try:
-            resp = requests.post(url, headers=HDR(token), json=payload, timeout=30)
-            status = getattr(resp, "status_code", 200)
-            if status == 429:
-                last_err = "HTTP 429 rate limited"
-                if attempt < max_retries:
-                    time.sleep(delays[min(attempt, len(delays) - 1)])
-                    continue
-                return {"code": 429, "msg": last_err}
-            if status >= 500:
-                last_err = f"HTTP {status}"
-                if attempt < max_retries:
-                    time.sleep(delays[min(attempt, len(delays) - 1)])
-                    continue
-                return {"code": -1, "msg": last_err}
-            data = resp.json()
-            if not isinstance(data, dict):
-                return {"code": -1, "msg": f"non-dict response: {type(data).__name__}"}
-            if data.get("code") == 429:
-                last_err = data.get("msg") or "code 429 rate limited"
-                if attempt < max_retries:
-                    time.sleep(delays[min(attempt, len(delays) - 1)])
-                    continue
-                return data
-            return data
-        except (requests.exceptions.ConnectionError, requests.exceptions.Timeout) as e:
-            last_err = f"网络错误: {type(e).__name__}"
-            if attempt < max_retries:
-                time.sleep(delays[min(attempt, len(delays) - 1)])
-                continue
-            return {"code": -1, "msg": last_err}
-        except requests.exceptions.RequestException as e:
-            return {"code": -1, "msg": f"网络错误: {type(e).__name__}"}
-        except Exception as e:
-            return {"code": -1, "msg": f"{type(e).__name__}: {e}"}
-    return {"code": -1, "msg": last_err}
-
+import requests
+import time
+import json
+import os
+import sys
+
+API = "https://api.csqaq.com"
+HDR = lambda token: {"ApiToken": token, "User-Agent": "Mozilla/5.0", "Content-Type": "application/json"}
+
+TOKENS = [t.strip() for t in os.environ.get("CSQAQ_TOKENS", "").split(",") if t.strip()]
+
+
+def bind_with_retry(token, max_retries=3):
+    """bind_local_ip，429频率限制时等待30s重试"""
+    for attempt in range(max_retries + 1):
+        try:
+            r = requests.post(f"{API}/api/v1/sys/bind_local_ip", headers=HDR(token), timeout=30).json()
+        except (requests.exceptions.ConnectionError, requests.exceptions.Timeout) as e:
+            if attempt < max_retries:
+                print(f"  bind 网络错误({type(e).__name__}), 10s后重试 ({attempt+1}/{max_retries})...")
+                time.sleep(10)
+                continue
+            print(f"  bind 网络错误({type(e).__name__}), 已达最大重试次数")
+            return {"code": -1, "msg": str(e)}
+        except Exception as e:
+            return {"code": -1, "msg": str(e)}
+        code = r.get("code")
+        if code == 200:
+            return r
+        if code == 429:
+            if attempt < max_retries:
+                print(f"  bind 429频率限制, 30s后重试 ({attempt+1}/{max_retries})...")
+                time.sleep(30)
+                continue
+            print(f"  bind 429频率限制, 已达最大重试次数")
+            return r
+        return r
+    return r
+
+
+def _safe_post_json(url, token, payload=None, max_retries=2):
+    """安全 POST JSON 并处理 429/网络异常退避重试，永远返回 dict。"""
+    delays = (10, 20)
+    last_err = "unknown"
+    for attempt in range(max_retries + 1):
+        try:
+            resp = requests.post(url, headers=HDR(token), json=payload, timeout=30)
+            status = getattr(resp, "status_code", 200)
+            if status == 429:
+                last_err = "HTTP 429 rate limited"
+                if attempt < max_retries:
+                    time.sleep(delays[min(attempt, len(delays) - 1)])
+                    continue
+                return {"code": 429, "msg": last_err}
+            if status >= 500:
+                last_err = f"HTTP {status}"
+                if attempt < max_retries:
+                    time.sleep(delays[min(attempt, len(delays) - 1)])
+                    continue
+                return {"code": -1, "msg": last_err}
+            data = resp.json()
+            if not isinstance(data, dict):
+                return {"code": -1, "msg": f"non-dict response: {type(data).__name__}"}
+            if data.get("code") == 429:
+                last_err = data.get("msg") or "code 429 rate limited"
+                if attempt < max_retries:
+                    time.sleep(delays[min(attempt, len(delays) - 1)])
+                    continue
+                return data
+            return data
+        except (requests.exceptions.ConnectionError, requests.exceptions.Timeout) as e:
+            last_err = f"网络错误: {type(e).__name__}"
+            if attempt < max_retries:
+                time.sleep(delays[min(attempt, len(delays) - 1)])
+                continue
+            return {"code": -1, "msg": last_err}
+        except requests.exceptions.RequestException as e:
+            return {"code": -1, "msg": f"网络错误: {type(e).__name__}"}
+        except Exception as e:
+            return {"code": -1, "msg": f"{type(e).__name__}: {e}"}
+    return {"code": -1, "msg": last_err}
+
 def collect_user_trade(user_id, token, skip_bind=False, deadline=None):
     """采集单个用户的交易记录；deadline 为可选的 monotonic 截止时间。"""
     print(f"采集用户交易: user_id={user_id}, token={token[:8]}...")
@@ -116,13 +116,15 @@ def collect_user_trade(user_id, token, skip_bind=False, deadline=None):
     all_trades = []
     page = 1
     total_pages = 1
-    MAX_PAGES = 10  # 50/页 × 10页 = 500 条上限，与 web 端一致，防止大用户超时
+    MAX_PAGES = 100  # 安全上限：5000 条；正常情况下由总页数和批次截止时间决定
 
     while page <= total_pages and page <= MAX_PAGES:
         if deadline is not None and time.monotonic() >= deadline:
             return {
                 "user_id": user_id,
                 "task_info": task_info,
+                "trades": all_trades,
+                "trade_count": len(all_trades),
                 "error": "batch_deadline_exceeded",
                 "detail": f"page {page}/{total_pages} not fetched before batch deadline",
                 "incomplete": True,
@@ -140,6 +142,8 @@ def collect_user_trade(user_id, token, skip_bind=False, deadline=None):
             return {
                 "user_id": user_id,
                 "task_info": task_info,
+                "trades": all_trades,
+                "trade_count": len(all_trades),
                 "error": "partial_trade_fetch_failed",
                 "detail": f"page {page}/{total_pages} failed: {trade_r.get('msg', '')}",
                 "incomplete": True,
@@ -192,8 +196,7 @@ def collect_user_trade(user_id, token, skip_bind=False, deadline=None):
         "trade_count": len(all_trades),
         "error": None,
         "incomplete": False,
-    }
-
+    }
 def collect_user_inventory(user_id, token, skip_bind=False, deadline=None):
     """采集单个用户的库存快照；deadline 为可选的 monotonic 截止时间。"""
     print(f"采集用户库存: user_id={user_id}, token={token[:8]}...")
@@ -232,8 +235,7 @@ def collect_user_inventory(user_id, token, skip_bind=False, deadline=None):
         "task_info": task_info,
         "error": None,
         "incomplete": False,
-    }
-
+    }
 def collect_batch(user_list, action, deadline_seconds=780):
     """批量采集多个用户，按物理 Token 去重仅 bind 一次。"""
     batch_deadline = time.monotonic() + deadline_seconds if deadline_seconds is not None else None
@@ -278,6 +280,13 @@ def collect_batch(user_list, action, deadline_seconds=780):
         uid = str(user.get("user_id", ""))
         eff_idx = _eff_idx(user.get("token_index", 0))
         token = bound_eff_tokens.get(eff_idx)
+        if action == "trade" and batch_deadline is not None and len(user_list) > 1:
+            remaining_users = len(user_list) - i
+            remaining_seconds = batch_deadline - time.monotonic()
+            user_deadline = time.monotonic() + max(30.0, remaining_seconds / remaining_users)
+            user_deadline = min(user_deadline, batch_deadline)
+        else:
+            user_deadline = batch_deadline
 
         if not token:
             results[uid] = {
@@ -302,7 +311,7 @@ def collect_batch(user_list, action, deadline_seconds=780):
             continue
         try:
             if action == "trade":
-                result = collect_user_trade(uid, token, skip_bind=True, deadline=batch_deadline)
+                result = collect_user_trade(uid, token, skip_bind=True, deadline=user_deadline)
             elif action == "inventory":
                 result = collect_user_inventory(uid, token, skip_bind=True, deadline=batch_deadline)
             else:
@@ -319,8 +328,7 @@ def collect_batch(user_list, action, deadline_seconds=780):
         if i < len(user_list) - 1:
             time.sleep(2)
 
-    return results
-
+    return results
 def main():
     user_id = ""
     action = "trade"
@@ -333,7 +341,11 @@ def main():
         if arg == "--action" and i + 1 < len(sys.argv):
             action = sys.argv[i + 1]
         if arg == "--token-index" and i + 1 < len(sys.argv):
-            token_index = int(sys.argv[i + 1])
+            raw_idx = sys.argv[i + 1].strip()
+            try:
+                token_index = int(raw_idx) if raw_idx else 0
+            except ValueError:
+                token_index = 0
         if arg == "--user-list" and i + 1 < len(sys.argv):
             user_list_json = sys.argv[i + 1]
 
@@ -359,6 +371,8 @@ def main():
         success = sum(1 for r in results.values() if not r.get("error"))
         failed = sum(1 for r in results.values() if r.get("error"))
         print(f"结果: {success} 成功, {failed} 失败")
+        if failed:
+            sys.exit(1)
         return
 
     # 单用户模式（向后兼容）
@@ -380,7 +394,8 @@ def main():
     with open("result.json", "w", encoding="utf-8") as f:
         json.dump(result, f, ensure_ascii=False, indent=2)
     print(f"保存: result.json")
-
-
-if __name__ == "__main__":
-    main()
+    if result.get("error") or result.get("incomplete"):
+        sys.exit(1)
+
+if __name__ == "__main__":
+    main()
