@@ -383,7 +383,7 @@ def _write_checkpoint_atomic(path: str, payload: dict):
                 pass
 
 
-def collect_batch(user_list, action, deadline_seconds=780, checkpoint_file=None):
+def collect_batch(user_list, action, deadline_seconds=1260, checkpoint_file=None):
     """批量采集多个用户，按物理 Token 去重仅 bind 一次。"""
     batch_deadline = time.monotonic() + deadline_seconds if deadline_seconds is not None else None
     if not TOKENS:
@@ -553,8 +553,11 @@ def main():
         success = sum(1 for r in results.values() if not r.get("error"))
         failed = sum(1 for r in results.values() if r.get("error"))
         print(f"结果: {success} 成功, {failed} 失败")
-        if failed:
+        strict_exit = os.environ.get("STRICT_EXIT", "").strip().lower() in ("1", "true", "yes")
+        if (len(results) > 0 and success == 0) or (strict_exit and failed > 0):
             sys.exit(1)
+        if failed > 0:
+            print(f"[WARN] 部分用户采集失败 ({success}/{len(results)} 成功)，已输出完整 result.json 供本地落库（exit 0）")
         return
 
     # 单用户模式（向后兼容）
