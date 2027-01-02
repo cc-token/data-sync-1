@@ -82,7 +82,7 @@ def bind_with_retry(token, max_retries=3):
                 print(f"  bind 429频率限制, 30s后重试 ({attempt+1}/{max_retries})...")
                 time.sleep(30)
                 continue
-            print(f"  bind 429频率限制, 已达最大重试次数")
+            print("  bind 429频率限制, 已达最大重试次数")
             return r
         return r
     return r
@@ -548,7 +548,7 @@ def main():
 
         with open("result.json", "w", encoding="utf-8") as f:
             json.dump(results, f, ensure_ascii=False, indent=2)
-        print(f"\n保存: result.json")
+        print("\n保存: result.json")
 
         success = sum(1 for r in results.values() if not r.get("error"))
         failed = sum(1 for r in results.values() if r.get("error"))
@@ -590,7 +590,7 @@ def main():
 
     with open("result.json", "w", encoding="utf-8") as f:
         json.dump(result, f, ensure_ascii=False, indent=2)
-    print(f"保存: result.json")
+    print("保存: result.json")
     if result.get("error") or result.get("incomplete"):
         sys.exit(1)
 
